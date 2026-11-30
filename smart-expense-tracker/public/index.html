@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>FinWise — Smart Expense Tracker</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script src="/socket.io/socket.io.js"></script>
+</head>
+<body>
+  <div id="authView" class="auth-wrap">
+    <div class="auth-card">
+      <div class="brand-mark">F</div><p class="eyebrow">PERSONAL FINANCE, MADE CLEAR</p>
+      <h1>Take control of<br><span>your money.</span></h1>
+      <p class="muted">Track spending, set goals and make smarter decisions.</p>
+      <div class="tabs"><button class="tab active" data-auth="login">Log in</button><button class="tab" data-auth="register">Create account</button></div>
+      <form id="authForm">
+        <div id="nameField" class="field hidden"><label>Your name</label><input name="name" placeholder="e.g. Alex Johnson"></div>
+        <div class="field"><label>Email address</label><input name="email" type="email" placeholder="you@example.com" required></div>
+        <div class="field"><label>Password</label><input name="password" type="password" minlength="8" placeholder="At least 8 characters" required></div>
+        <button class="primary full" type="submit" id="authSubmit">Log in to dashboard</button>
+      </form><p id="authMessage" class="message"></p>
+      <p class="tiny">Your financial data is private to your account.</p>
+    </div>
+    <div class="auth-side"><div class="orb"></div><div class="side-content"><span class="pill">✦ SMART MONEY HABITS</span><h2>Every rupee<br>has a purpose.</h2><p>Understand where your money goes and discover opportunities to save more.</p><div class="mini-stat"><span>Monthly clarity</span><strong>100%</strong><div class="progress"><i></i></div></div></div></div>
+  </div>
+
+  <div id="appView" class="app hidden">
+    <aside class="sidebar">
+      <div class="logo"><span class="brand-mark small">F</span><span>finwise<span class="dot">.</span></span></div>
+      <p class="nav-label">WORKSPACE</p>
+      <button class="nav-item active" data-section="overview">◫ <span>Overview</span></button>
+      <button class="nav-item" data-section="transactions">↕ <span>Transactions</span></button>
+      <button class="nav-item" data-section="budgets">▤ <span>Budgets</span></button>
+      <button class="nav-item" data-section="insights">✧ <span>AI Insights</span></button>
+      <div class="sidebar-bottom"><div class="help-card"><span>✦</span><b>Small steps,<br>big savings.</b><p>Build a better money habit every day.</p></div><button id="logoutBtn" class="nav-item">↪ <span>Log out</span></button></div>
+    </aside>
+    <main class="main">
+      <header class="topbar"><div><p class="eyebrow">YOUR FINANCIAL OVERVIEW</p><h2 id="greeting">Good evening</h2></div><div class="profile"><div class="avatar" id="avatar">U</div><div><b id="userName">User</b><small>Personal account</small></div></div></header>
+      <div id="notice" class="notice hidden"></div>
+      <section id="overviewSection" class="section">
+        <div class="section-head"><div><h1>Dashboard</h1><p class="muted">Here's what's happening with your money.</p></div><input type="month" id="monthPicker"></div>
+        <div class="stat-grid">
+          <article class="stat-card dark"><div class="stat-top"><span>Total balance</span><span class="stat-icon">₹</span></div><h2 id="balance">₹0.00</h2><small>Income minus expenses</small></article>
+          <article class="stat-card"><div class="stat-top"><span>Total income</span><span class="stat-icon green">↗</span></div><h2 id="income">₹0.00</h2><small>This month</small></article>
+          <article class="stat-card"><div class="stat-top"><span>Total expenses</span><span class="stat-icon orange">↘</span></div><h2 id="expenseTotal">₹0.00</h2><small>This month</small></article>
+          <article class="stat-card"><div class="stat-top"><span>Monthly budget</span><span class="stat-icon purple">◎</span></div><h2 id="budgetTotal">Not set</h2><small id="budgetCaption">Set a budget to track progress</small></article>
+        </div>
+        <div class="content-grid">
+          <article class="panel chart-panel"><div class="panel-head"><div><h3>Spending breakdown</h3><p class="muted">Expenses by category</p></div><span class="tag">THIS MONTH</span></div><div class="chart-wrap"><canvas id="categoryChart"></canvas></div></article>
+          <article class="panel"><div class="panel-head"><div><h3>Budget progress</h3><p class="muted">Monthly spending limit</p></div></div><div id="budgetProgress" class="budget-progress"><div class="empty">Set your monthly budget to see progress.</div></div></article>
+        </div>
+        <article class="panel recent-panel"><div class="panel-head"><div><h3>Recent transactions</h3><p class="muted">Your latest money activity</p></div><button class="text-btn" data-go="transactions">View all →</button></div><div id="recentList"></div></article>
+      </section>
+      <section id="transactionsSection" class="section hidden">
+        <div class="section-head"><div><h1>Transactions</h1><p class="muted">Keep every rupee accounted for.</p></div><button class="primary" id="addTransactionBtn">＋ Add transaction</button></div>
+        <article class="panel"><div class="filter-row"><input id="searchTransactions" placeholder="Search transactions..."><select id="typeFilter"><option value="">All types</option><option value="expense">Expenses</option><option value="income">Income</option></select></div><div id="transactionList"></div></article>
+      </section>
+      <section id="budgetsSection" class="section hidden">
+        <div class="section-head"><div><h1>Budgets</h1><p class="muted">Give your money a plan.</p></div></div>
+        <div class="content-grid"><article class="panel"><h3>Set monthly budget</h3><p class="muted">Create an overall spending limit.</p><form id="budgetForm"><div class="field"><label>Month</label><input type="month" id="budgetMonth" required></div><div class="field"><label>Budget limit (₹)</label><input type="number" id="budgetLimit" min="1" step="0.01" placeholder="e.g. 15000" required></div><button class="primary full">Save budget</button></form><p id="budgetMessage" class="message"></p></article><article class="panel"><h3>Your budget status</h3><div id="budgetDetails"><p class="muted">No budget data yet.</p></div></article></div>
+      </section>
+      <section id="insightsSection" class="section hidden">
+        <div class="section-head"><div><h1>AI Financial Insights</h1><p class="muted">Understand patterns and discover ways to save.</p></div><button class="secondary" id="refreshInsights">↻ Refresh insights</button></div>
+        <article class="insight-hero"><div class="sparkle">✦</div><div><span class="pill light-pill">SMART ANALYSIS</span><h2>Your money story,<br>made actionable.</h2><p>Insights are generated from your recorded transactions and monthly budget.</p></div></article>
+        <div id="insightCards" class="insight-list"></div>
+      </section>
+      <footer>FinWise · Smart Expense Tracker <span>Spend wisely. Save consistently.</span></footer>
+    </main>
+  </div>
+
+  <div id="transactionModal" class="modal hidden"><div class="modal-card"><div class="modal-head"><div><p class="eyebrow">MONEY ACTIVITY</p><h2 id="modalTitle">Add transaction</h2></div><button class="close" id="closeModal">×</button></div><form id="transactionForm"><input type="hidden" id="transactionId"><div class="field"><label>Transaction title</label><input id="txTitle" required maxlength="80" placeholder="e.g. Grocery shopping"></div><div class="two-fields"><div class="field"><label>Amount (₹)</label><input id="txAmount" type="number" min="0.01" step="0.01" required placeholder="500"></div><div class="field"><label>Type</label><select id="txType"><option value="expense">Expense</option><option value="income">Income</option></select></div></div><div class="two-fields"><div class="field"><label>Category</label><select id="txCategory"><option>Food</option><option>Transport</option><option>Shopping</option><option>Bills</option><option>Health</option><option>Education</option><option>Entertainment</option><option>Other</option></select></div><div class="field"><label>Date</label><input id="txDate" type="date" required></div></div><div class="field"><label>Note (optional)</label><input id="txNote" maxlength="250" placeholder="Add a short note"></div><button class="primary full">Save transaction</button></form></div></div>
+  <div id="toast" class="toast"></div>
+  <script src="app.js"></script>
+</body></html>
